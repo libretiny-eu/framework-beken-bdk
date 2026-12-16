@@ -1950,6 +1950,14 @@ UINT8 sctrl_if_rf_sleep(void)
     return value;
 }
 
+/*
+ * Gating the modem 480M clock in RF sleep freezes some BK7231T devices at a later RC access;
+ * keeping it running avoids it at some standby power cost
+ */
+#ifndef CFG_RF_SLEEP_KEEP_MODEM_480M
+#define CFG_RF_SLEEP_KEEP_MODEM_480M 0
+#endif
+
 static void sctrl_rf_sleep(void)
 {
     UINT32 reg;
@@ -1976,9 +1984,11 @@ static void sctrl_rf_sleep(void)
         reg = REG_READ(SCTRL_MODEM_CORE_RESET_PHY_HCLK);
         reg &= ~PHY_HCLK_EN_BIT;
         REG_WRITE(SCTRL_MODEM_CORE_RESET_PHY_HCLK, reg);
+        #if (0 == CFG_RF_SLEEP_KEEP_MODEM_480M)
         /* Modem Subsystem clock 480m disable*/
         reg = REG_READ(SCTRL_CONTROL);
         REG_WRITE(SCTRL_CONTROL, reg | MODEM_CLK480M_PWD_BIT);
+        #endif
     }
 
     GLOBAL_INT_RESTORE();
